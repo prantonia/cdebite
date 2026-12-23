@@ -1,0 +1,8 @@
+project_id        = "cdebite-capstone-prantonia"
+region            = "europe-west3"
+zone              = "europe-west3-a"
+github_repository = "<your-github-username>/cdebite-data-platform"
+developer_email   = "<your-google-account-email>"
+
+# false while developing on the laptop; true for the October backfill and the demo
+create_airflow_vm = false

@@ -1,0 +1,27 @@
+# No secrets here: authentication comes from Google Application Default Credentials.
+#   laptop: the impersonated login from `terraform output -raw local_impersonation_login`
+#   VM:     the VM's own identity (sa-pipeline)
+# Both then impersonate sa-dbt, which is allowed to write the modelled datasets.
+cdebite:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:   # writes to dev_staging, dev_intermediate, dev_snapshots, dev_marts
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: dev
+      location: "{{ env_var('GCP_REGION', 'europe-west3') }}"
+      impersonate_service_account: "{{ env_var('DBT_SERVICE_ACCOUNT') }}"
+      threads: 4
+      maximum_bytes_billed: 10000000000   # 10 GB safety cap per query
+      job_execution_timeout_seconds: 600
+    prod:  # writes to staging, intermediate, snapshots, marts
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: prod
+      location: "{{ env_var('GCP_REGION', 'europe-west3') }}"
+      impersonate_service_account: "{{ env_var('DBT_SERVICE_ACCOUNT') }}"
+      threads: 4
+      maximum_bytes_billed: 10000000000
+      job_execution_timeout_seconds: 600

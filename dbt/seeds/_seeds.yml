@@ -1,0 +1,12 @@
+version: 2
+seeds:
+  - name: peak_hours
+    description: >
+      Which local (Lisbon) hours count as peak for courier peak bonuses. The brief does not define "peak",
+      and orders are spread evenly over the day, so this is a stated assumption: 12:00-14:00 and 19:00-22:00.
+      Edit this file to change the definition; no SQL changes needed.
+    config:
+      column_types: {hour_of_day: int64, is_peak: bool, day_part: string}
+    columns:
+      - name: hour_of_day
+        data_tests: [unique, not_null]

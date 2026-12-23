@@ -1,0 +1,301 @@
+# Generated from data_dictionary/spec.py — edit the spec, then rerun generate.py
+version: 2
+sources:
+  - name: sheets
+    schema: raw
+    description: Four Google Sheets copied into a private Drive and read via the Sheets API with a service account. Every
+      column is landed as STRING; timestamps are UTC.
+    config:
+      loaded_at_field: _loaded_at
+      meta:
+        owner: see table
+      freshness: null
+    tables:
+      - name: courier_shifts
+        identifier: sheets__courier_shifts
+        description: Courier shift roster and pay (Operations).
+        config:
+          meta:
+            owner: Operations
+            contains_pii: false
+            known_issues: 2 blank trailing rows; 'peak' undefined.
+        columns:
+          - name: shift_id
+            data_type: string
+            description: Primary key (SHF-00001).
+            config:
+              meta:
+                pii: none
+          - name: courier_id
+            data_type: string
+            description: FK to couriers.
+            config:
+              meta:
+                pii: none
+          - name: city
+            data_type: string
+            description: City.
+            config:
+              meta:
+                pii: none
+          - name: vehicle_type
+            data_type: string
+            description: Vehicle.
+            config:
+              meta:
+                pii: none
+          - name: shift_start_ts
+            data_type: string
+            description: Shift start, UTC, no timezone in sheet.
+            config:
+              meta:
+                pii: none
+          - name: shift_end_ts
+            data_type: string
+            description: Shift end, UTC; 565 cross midnight.
+            config:
+              meta:
+                pii: none
+          - name: base_hourly_rate
+            data_type: string
+            description: EUR per hour (12/14/16).
+            config:
+              meta:
+                pii: none
+          - name: peak_bonus_per_order
+            data_type: string
+            description: EUR per peak-hour delivery (1.5/2/3); peak not defined.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: restaurant_contracts
+        identifier: sheets__restaurant_contracts
+        description: Commission contract versions per restaurant (Commercial).
+        config:
+          meta:
+            owner: Commercial / Partnerships
+            contains_pii: false
+            known_issues: Two versions per restaurant, switching on 17 Oct.
+        columns:
+          - name: contract_id
+            data_type: string
+            description: Primary key (CTR-0001).
+            config:
+              meta:
+                pii: none
+          - name: restaurant_id
+            data_type: string
+            description: FK to restaurants.
+            config:
+              meta:
+                pii: none
+          - name: restaurant_name
+            data_type: string
+            description: Name at contract time.
+            config:
+              meta:
+                pii: none
+          - name: commission_pct
+            data_type: string
+            description: Commission % of subtotal.
+            config:
+              meta:
+                pii: none
+          - name: onboarding_fee
+            data_type: string
+            description: One-off fee (150 on first contract, else 0).
+            config:
+              meta:
+                pii: none
+          - name: effective_from
+            data_type: string
+            description: First day the contract applies (inclusive).
+            config:
+              meta:
+                pii: none
+          - name: effective_to
+            data_type: string
+            description: Last day the contract applies (inclusive); 2099-12-31 = open-ended.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: refunds
+        identifier: sheets__refunds
+        description: Support refunds and disputes (Support / Finance).
+        config:
+          meta:
+            owner: Customer Support / Finance
+            contains_pii: false
+            known_issues: Malformed order IDs.
+        columns:
+          - name: ticket_id
+            data_type: string
+            description: Primary key (TKT-00001).
+            config:
+              meta:
+                pii: none
+          - name: order_id
+            data_type: string
+            description: FK to orders; 220 rows prefixed '#' and uppercased.
+            config:
+              meta:
+                pii: none
+          - name: reason
+            data_type: string
+            description: cold_food / wrong_order / missing_item / late_delivery.
+            config:
+              meta:
+                pii: none
+          - name: refund_amount
+            data_type: string
+            description: EUR; always 25%, 50% or 100% of order total.
+            config:
+              meta:
+                pii: none
+          - name: status
+            data_type: string
+            description: approved / pending.
+            config:
+              meta:
+                pii: none
+          - name: created_at
+            data_type: string
+            description: Ticket time, UTC.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: promos
+        identifier: sheets__promos
+        description: Marketing campaigns and promo terms (Marketing).
+        config:
+          meta:
+            owner: Marketing
+            contains_pii: false
+            known_issues: Code names don't match terms; terms not enforced in orders.
+        columns:
+          - name: campaign_promo_id
+            data_type: string
+            description: Primary key (CMP-001).
+            config:
+              meta:
+                pii: none
+          - name: campaign_name
+            data_type: string
+            description: Campaign name.
+            config:
+              meta:
+                pii: none
+          - name: promo_code
+            data_type: string
+            description: Code; mixed case.
+            config:
+              meta:
+                pii: none
+          - name: discount_type
+            data_type: string
+            description: percentage / fixed_amount.
+            config:
+              meta:
+                pii: none
+          - name: discount_value
+            data_type: string
+            description: Percent or EUR depending on type.
+            config:
+              meta:
+                pii: none
+          - name: min_order_subtotal
+            data_type: string
+            description: Minimum subtotal (EUR).
+            config:
+              meta:
+                pii: none
+          - name: start_date
+            data_type: string
+            description: Campaign start.
+            config:
+              meta:
+                pii: none
+          - name: end_date
+            data_type: string
+            description: Campaign end.
+            config:
+              meta:
+                pii: none
+          - name: target_city
+            data_type: string
+            description: City or ALL.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none

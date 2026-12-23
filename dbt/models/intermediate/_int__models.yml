@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: int_orders__timings
+    description: Order lifecycle in Lisbon local time, split into accept / prep / transit stages, with peak and lateness flags.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: is_late
+        description: "Placed to delivered longer than var('late_delivery_threshold_mins') (60)."
+
+  - name: int_orders__commission
+    description: Commission at the contract rate valid on the order's local date (SCD Type 2 join).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: contract_id
+        description: Contract version used; NULL would mean no contract covered the order date.
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: int_payments__order_summary
+    description: One row per order summarising payment attempts, retries and recovery.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_refunds__by_order
+    description: Refund tickets per order; approved amounts count against margin, pending are exposure.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_promos__cities
+    description: >
+      One row per promo code and city where the code may be used. target_city = 'ALL' in the
+      Marketing sheet is expanded to every city in the restaurants table (first normal form:
+      one city per row instead of a wildcard).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [promo_code, city]}
+    columns:
+      - name: promo_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_sheets__promos'), field: promo_code}
+      - name: city
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [Lisbon, Porto, Braga, Coimbra]}
+      - name: is_from_all_cities
+        description: True when the row came from expanding target_city = 'ALL'.
+
+  - name: int_promos__compliance
+    description: Each promo order checked against its campaign terms (minimum, window, city, repeat use, discount size).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: excess_discount
+        description: Discount given beyond what the terms allow (all of it for ineligible orders).
+
+  - name: int_courier_shifts__orders
+    description: Delivered orders matched to the courier shift covering their pick-up time.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_orders__courier_cost
+    description: Courier cost per delivered order (the city-day's shift base pay spread over its deliveries + peak bonus).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_app_events__sessions
+    description: One row per app session with the funnel stages it reached.
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+
+  - name: int_gps__order_tracking
+    description: GPS trail per order (pings, timing, average speed, distance).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]

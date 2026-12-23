@@ -1,0 +1,40 @@
+name: cdebite
+version: "1.0.0"
+profile: cdebite
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  late_delivery_threshold_mins: 60   # an order is "late" when placed -> delivered takes longer than this
+  local_timezone: "Europe/Lisbon"    # all CDEBite cities are in Portugal
+  incremental_lookback_days: 3       # incremental models reprocess this many days to catch late updates
+
+models:
+  cdebite:
+    +persist_docs: {relation: true, columns: true}
+    +labels: {project: cdebite, managed_by: dbt}
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  cdebite:
+    +schema: staging
+
+data_tests:
+  cdebite:
+    +store_failures: false

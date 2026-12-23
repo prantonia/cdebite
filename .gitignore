@@ -1,0 +1,41 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets — never commit
+.env
+.env.vm
+*.pem
+*-key.json
+*service-account*.json
+credentials.json
+
+# Local data
+data/
+*.parquet
+*.xlsx
+*.csv
+!dbt/seeds/*.csv
+s3_profile.txt
+
+# Terraform
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow
+airflow/logs/
+
+# GitHub Actions credentials files
+gha-creds-*.json

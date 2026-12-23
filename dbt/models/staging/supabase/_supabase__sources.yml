@@ -1,0 +1,544 @@
+# Generated from data_dictionary/spec.py — edit the spec, then rerun generate.py
+version: 2
+sources:
+  - name: supabase
+    schema: raw
+    description: CDEBite transactional Postgres database (Supabase), extracted incrementally on updated_at/created_at. Credentials
+      are read from AWS SSM at runtime.
+    config:
+      loaded_at_field: _loaded_at
+      meta:
+        owner: Engineering (platform DB)
+      freshness:
+        warn_after:
+          count: 24
+          period: hour
+    tables:
+      - name: users
+        identifier: supabase__users
+        description: Registered customers.
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: true
+            known_issues: Phone formats inconsistent; deleted accounts still hold PII.
+        columns:
+          - name: user_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: full_name
+            data_type: text
+            description: Customer full name.
+            config:
+              meta:
+                pii: high
+          - name: email
+            data_type: text
+            description: Customer email address.
+            config:
+              meta:
+                pii: high
+          - name: phone_number
+            data_type: text
+            description: Phone in ~15 US-style formats; 323 rows start with a literal apostrophe.
+            config:
+              meta:
+                pii: high
+          - name: city
+            data_type: text
+            description: Home city.
+            config:
+              meta:
+                pii: none
+          - name: signup_at
+            data_type: timestamptz
+            description: Account creation time.
+            config:
+              meta:
+                pii: none
+          - name: account_status
+            data_type: text
+            description: active / suspended / deleted (current state).
+            config:
+              meta:
+                pii: none
+          - name: updated_at
+            data_type: timestamptz
+            description: Last change; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: restaurants
+        identifier: supabase__restaurants
+        description: Partner restaurants.
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: true
+            known_issues: is_active is current state, not history.
+        columns:
+          - name: restaurant_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: restaurant_name
+            data_type: text
+            description: Trading name.
+            config:
+              meta:
+                pii: none
+          - name: cuisine_type
+            data_type: text
+            description: One of 7 cuisines.
+            config:
+              meta:
+                pii: none
+          - name: city
+            data_type: text
+            description: City.
+            config:
+              meta:
+                pii: none
+          - name: street_address
+            data_type: text
+            description: Street address.
+            config:
+              meta:
+                pii: low
+          - name: latitude
+            data_type: numeric
+            description: Latitude.
+            config:
+              meta:
+                pii: none
+          - name: longitude
+            data_type: numeric
+            description: Longitude.
+            config:
+              meta:
+                pii: none
+          - name: avg_prep_time_mins
+            data_type: int
+            description: Restaurant's stated average preparation time.
+            config:
+              meta:
+                pii: none
+          - name: is_active
+            data_type: bool
+            description: Current active flag (11 inactive still took October orders).
+            config:
+              meta:
+                pii: none
+          - name: created_at
+            data_type: timestamptz
+            description: Onboarding time.
+            config:
+              meta:
+                pii: none
+          - name: updated_at
+            data_type: timestamptz
+            description: Last change; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: couriers
+        identifier: supabase__couriers
+        description: Delivery couriers.
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: true
+            known_issues: No updated_at; watermark on created_at.
+        columns:
+          - name: courier_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: full_name
+            data_type: text
+            description: Courier full name.
+            config:
+              meta:
+                pii: high
+          - name: phone_number
+            data_type: text
+            description: Phone, same messy formats as users.
+            config:
+              meta:
+                pii: high
+          - name: city
+            data_type: text
+            description: Operating city.
+            config:
+              meta:
+                pii: none
+          - name: vehicle_type
+            data_type: text
+            description: bicycle / scooter / motorcycle.
+            config:
+              meta:
+                pii: none
+          - name: created_at
+            data_type: timestamptz
+            description: Onboarding time; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: orders
+        identifier: supabase__orders
+        description: Customer orders and lifecycle timestamps.
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: true
+            known_issues: Schema has 2 columns not in README; 2,000 orders never reach a final status.
+        columns:
+          - name: order_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: user_id
+            data_type: uuid
+            description: FK to users.
+            config:
+              meta:
+                pii: none
+          - name: restaurant_id
+            data_type: uuid
+            description: FK to restaurants.
+            config:
+              meta:
+                pii: none
+          - name: delivery_latitude
+            data_type: numeric
+            description: Delivery point latitude (not listed in the README).
+            config:
+              meta:
+                pii: high
+          - name: delivery_longitude
+            data_type: numeric
+            description: Delivery point longitude (not listed in the README).
+            config:
+              meta:
+                pii: high
+          - name: courier_id
+            data_type: uuid
+            description: FK to couriers; null while order is 'placed'.
+            config:
+              meta:
+                pii: none
+          - name: promo_code
+            data_type: text
+            description: Promo used; mixed case.
+            config:
+              meta:
+                pii: none
+          - name: order_status
+            data_type: text
+            description: placed / preparing / picked_up / delivered / cancelled.
+            config:
+              meta:
+                pii: none
+          - name: subtotal_amount
+            data_type: numeric
+            description: Sum of item line totals (EUR).
+            config:
+              meta:
+                pii: none
+          - name: delivery_fee
+            data_type: numeric
+            description: Fee charged to customer (EUR).
+            config:
+              meta:
+                pii: none
+          - name: discount_amount
+            data_type: numeric
+            description: Promo discount (EUR).
+            config:
+              meta:
+                pii: none
+          - name: total_amount
+            data_type: numeric
+            description: subtotal + fee - discount (EUR).
+            config:
+              meta:
+                pii: none
+          - name: placed_at
+            data_type: timestamptz
+            description: Order placed.
+            config:
+              meta:
+                pii: none
+          - name: preparing_at
+            data_type: timestamptz
+            description: Restaurant accepted.
+            config:
+              meta:
+                pii: none
+          - name: picked_up_at
+            data_type: timestamptz
+            description: Courier picked up.
+            config:
+              meta:
+                pii: none
+          - name: delivered_at
+            data_type: timestamptz
+            description: Delivered.
+            config:
+              meta:
+                pii: none
+          - name: cancelled_at
+            data_type: timestamptz
+            description: Cancelled.
+            config:
+              meta:
+                pii: none
+          - name: updated_at
+            data_type: timestamptz
+            description: Last change; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: order_items
+        identifier: supabase__order_items
+        description: Line items per order.
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: false
+            known_issues: item_category doesn't match item names.
+        columns:
+          - name: order_item_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: order_id
+            data_type: uuid
+            description: FK to orders.
+            config:
+              meta:
+                pii: none
+          - name: item_name
+            data_type: text
+            description: Menu item.
+            config:
+              meta:
+                pii: none
+          - name: item_category
+            data_type: text
+            description: Main / Side / Dessert / Drink (assigned at random; unreliable).
+            config:
+              meta:
+                pii: none
+          - name: quantity
+            data_type: int
+            description: Units.
+            config:
+              meta:
+                pii: none
+          - name: unit_price
+            data_type: numeric
+            description: Price per unit (EUR).
+            config:
+              meta:
+                pii: none
+          - name: line_total
+            data_type: numeric
+            description: quantity x unit_price (EUR).
+            config:
+              meta:
+                pii: none
+          - name: created_at
+            data_type: timestamptz
+            description: Same as order placed_at; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: payments
+        identifier: supabase__payments
+        description: Payment attempts (one row per attempt).
+        config:
+          meta:
+            owner: Engineering (platform DB)
+            contains_pii: true
+            known_issues: Retries create multiple rows per order.
+        columns:
+          - name: payment_id
+            data_type: uuid
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: order_id
+            data_type: uuid
+            description: FK to orders.
+            config:
+              meta:
+                pii: none
+          - name: payment_method
+            data_type: text
+            description: card / wallet / bank_transfer / cash_on_delivery.
+            config:
+              meta:
+                pii: none
+          - name: payment_status
+            data_type: text
+            description: succeeded / failed.
+            config:
+              meta:
+                pii: none
+          - name: amount
+            data_type: numeric
+            description: Amount attempted (EUR); always equals order total.
+            config:
+              meta:
+                pii: none
+          - name: currency
+            data_type: text
+            description: Always EUR.
+            config:
+              meta:
+                pii: none
+          - name: provider_txn_ref
+            data_type: text
+            description: Payment provider reference.
+            config:
+              meta:
+                pii: low
+          - name: attempt_number
+            data_type: int
+            description: 1 or 2; retry is 15 s after the first attempt.
+            config:
+              meta:
+                pii: none
+          - name: created_at
+            data_type: timestamptz
+            description: Attempt time.
+            config:
+              meta:
+                pii: none
+          - name: updated_at
+            data_type: timestamptz
+            description: Last change; incremental watermark.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none

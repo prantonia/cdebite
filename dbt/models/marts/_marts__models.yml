@@ -1,0 +1,140 @@
+version: 2
+
+models:
+  # ---------------------------------------------------------------- dimensions
+  - name: dim_date
+    description: Calendar from Sep 2025 to Dec 2026.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_users
+    description: Customers. No name or phone; email only as a SHA-256 hash and its domain.
+    columns:
+      - name: user_id
+        data_tests: [unique, not_null]
+
+  - name: dim_restaurants
+    description: Restaurants with their current commission rate.
+    columns:
+      - name: restaurant_id
+        data_tests: [unique, not_null]
+
+  - name: dim_restaurant_contracts
+    description: Commission contract history (SCD Type 2).
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+
+  - name: dim_couriers
+    description: Couriers with scheduled shift totals. No name or phone.
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_promos
+    description: Promo campaigns and their terms. target_city keeps the rule as written in the sheet (a city or ALL).
+    columns:
+      - name: promo_code
+        data_tests: [unique, not_null]
+
+  - name: dim_promo_cities
+    description: Bridge between dim_promos and city. One row per promo code and city where the code is valid ('ALL' expanded).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [promo_code, city]}
+    columns:
+      - name: promo_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_promos'), field: promo_code}
+      - name: city
+        data_tests: [not_null]
+
+  # ---------------------------------------------------------------- facts
+  - name: fct_orders
+    description: >
+      One row per order: timings, payments, promo checks and net contribution margin
+      (commission + delivery fee - discount - approved refunds - courier cost; delivered orders only).
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_users'), field: user_id}
+      - name: restaurant_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_restaurants'), field: restaurant_id}
+      - name: order_outcome
+        data_tests:
+          - accepted_values:
+              arguments: {values: [delivered, cancelled, incomplete]}
+      - name: net_contribution
+        description: EUR kept by CDEBite from a delivered order. NULL for cancelled or incomplete orders.
+      - name: restaurant_is_active_now
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+              config: {severity: warn}   # known source issue: inactive restaurants still take orders
+      - name: promo_is_eligible
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+              config: {severity: warn, where: "promo_code is not null"}  # known: terms not enforced
+
+  - name: fct_order_items
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+
+  - name: fct_payment_attempts
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+
+  - name: fct_refunds
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: order_date
+        description: NULL would mean the refund's order id could not be matched.
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+
+  - name: fct_courier_shifts
+    description: One row per scheduled shift with its cost and the deliveries it covered.
+    columns:
+      - name: shift_id
+        data_tests: [unique, not_null]
+
+  - name: fct_sessions
+    columns:
+      - name: session_id
+        data_tests: [unique, not_null]
+
+  - name: fct_app_events
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+  - name: fct_gps_pings
+    columns:
+      - name: ping_id
+        data_tests: [unique, not_null]
+
+  # ---------------------------------------------------------------- business marts
+  - name: mart_order_profitability
+    description: "Problem 1, order profitability: delivered orders by day, city, cuisine and restaurant."
+  - name: mart_delivery_performance
+    description: "Problem 2, delivery delays: stage timings, late and unscheduled rates by city, cuisine and hour."
+  - name: mart_promo_performance
+    description: "Problem 3, marketing: spend, repeat vs one-time users and compliance per promo and city."
+  - name: mart_data_reconciliation
+    description: "Problem 4, reliability: expected vs actual counts across sources and pipeline health."
+    columns:
+      - name: check_name
+        data_tests: [unique, not_null]

@@ -1,0 +1,6 @@
+-r requirements.txt
+# same dbt versions as the Docker image
+dbt-core==1.12.8
+dbt-bigquery==1.12.5
+pytest>=8
+ruff>=0.6

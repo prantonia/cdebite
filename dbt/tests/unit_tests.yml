@@ -1,0 +1,63 @@
+version: 2
+
+unit_tests:
+  - name: commission_uses_the_contract_valid_on_the_order_date
+    description: Orders on 16 and 17 October get the old and new commission rates.
+    model: int_orders__commission
+    given:
+      - input: ref('stg_supabase__orders')
+        rows:
+          - {order_id: o1, restaurant_id: r1, subtotal_amount: 100}
+          - {order_id: o2, restaurant_id: r1, subtotal_amount: 100}
+      - input: ref('int_orders__timings')
+        rows:
+          - {order_id: o1, order_date_local: "2026-10-16"}
+          - {order_id: o2, order_date_local: "2026-10-17"}
+      - input: ref('stg_sheets__restaurant_contracts')
+        rows:
+          - {contract_id: c1, restaurant_id: r1, commission_pct: 20, valid_from: "2026-09-01", valid_to: "2026-10-16"}
+          - {contract_id: c2, restaurant_id: r1, commission_pct: 15, valid_from: "2026-10-17", valid_to: null}
+    expect:
+      rows:
+        - {order_id: o1, contract_id: c1, commission_amount: 20}
+        - {order_id: o2, contract_id: c2, commission_amount: 15}
+
+  - name: promo_outside_target_city_gets_no_allowed_discount
+    description: A Lisbon-only code used in Porto is ineligible, so the whole discount is excess.
+    model: int_promos__compliance
+    given:
+      - input: ref('stg_supabase__orders')
+        rows:
+          - {order_id: o1, user_id: u1, promo_code: SAVE20, subtotal_amount: 40, discount_amount: 5, placed_at: "2026-10-05 12:00:00"}
+      - input: ref('int_orders__timings')
+        rows:
+          - {order_id: o1, city: Porto, order_date_local: "2026-10-05", order_hour_local: 13, is_weekend: true}
+      - input: ref('stg_sheets__promos')
+        rows:
+          - {promo_code: SAVE20, campaign_name: Save, discount_type: fixed_amount, discount_value: 5,
+             min_order_subtotal: 12, start_date: "2026-09-26", end_date: "2026-11-16", target_city: Lisbon}
+      - input: ref('int_promos__cities')
+        rows:
+          - {promo_code: SAVE20, city: Lisbon}
+    expect:
+      rows:
+        - {order_id: o1, outside_target_city: true, is_eligible: false, excess_discount: 5}
+
+  - name: promo_for_all_cities_expands_to_every_city
+    description: A code with target_city ALL gets one row per city; a single-city code keeps its one city.
+    model: int_promos__cities
+    given:
+      - input: ref('stg_sheets__promos')
+        rows:
+          - {promo_code: WELCOME15, target_city: ALL}
+          - {promo_code: SAVE20, target_city: Lisbon}
+      - input: ref('stg_supabase__restaurants')
+        rows:
+          - {city: Lisbon}
+          - {city: Porto}
+          - {city: Porto}
+    expect:
+      rows:
+        - {promo_code: WELCOME15, city: Lisbon, is_from_all_cities: true}
+        - {promo_code: WELCOME15, city: Porto, is_from_all_cities: true}
+        - {promo_code: SAVE20, city: Lisbon, is_from_all_cities: false}

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Runs on every boot. Installs Docker once, adds a swap file as a memory safety net,
+# and lets Docker pull from Artifact Registry with the VM's own identity.
+set -euo pipefail
+
+if ! command -v docker >/dev/null 2>&1; then
+  apt-get update
+  apt-get install -y ca-certificates curl git
+  curl -fsSL https://get.docker.com | sh
+  systemctl enable --now docker
+fi
+
+# 2 GB swap: a brief memory spike slows Airflow down instead of killing a process
+if [ ! -f /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+swapon -a
+
+gcloud auth configure-docker ${registry_host} --quiet
+mkdir -p /opt/cdebite

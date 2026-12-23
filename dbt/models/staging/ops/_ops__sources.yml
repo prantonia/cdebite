@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: ops
+    schema: ops
+    description: Pipeline control tables written by the extract scripts (created by Terraform).
+    tables:
+      - name: ingestion_audit
+        description: One row per check / extract / load task run.
+      - name: ingestion_watermarks
+        description: Latest value processed per source, entity and stage.
+      - name: lake_files
+        description: Every file written to the lake, its source fingerprint and when it was loaded.

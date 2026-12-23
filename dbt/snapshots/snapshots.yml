@@ -1,0 +1,20 @@
+version: 2
+
+snapshots:
+  - name: snap_users
+    relation: ref('stg_supabase__users')
+    description: History of customer changes (e.g. account_status), SCD Type 2.
+    config:
+      schema: snapshots
+      unique_key: user_id
+      strategy: timestamp
+      updated_at: updated_at
+
+  - name: snap_restaurants
+    relation: ref('stg_supabase__restaurants')
+    description: History of restaurant changes (e.g. when is_active switched off), SCD Type 2.
+    config:
+      schema: snapshots
+      unique_key: restaurant_id
+      strategy: timestamp
+      updated_at: updated_at

@@ -1,0 +1,30 @@
+# Laptop overrides: build the image locally, mount the code so edits apply without rebuilding,
+# and use your gcloud login (the impersonated sa-pipeline credentials) instead of a VM identity.
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+#
+# Only airflow-init builds the image. All five services share one image name, so if each one built
+# it, Compose would run five identical builds in parallel and they would collide when tagging it
+# ("image ... already exists"). The other services reuse that image and never try to pull it.
+
+x-local: &local
+  environment:
+    GOOGLE_APPLICATION_CREDENTIALS: /home/airflow/.config/gcloud/application_default_credentials.json
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./extract:/opt/cdebite/extract
+    - ./dbt:/opt/cdebite/dbt
+    - ${HOME}/.config/gcloud:/home/airflow/.config/gcloud:ro
+    - airflow-logs:/opt/airflow/logs
+  pull_policy: never
+
+services:
+  airflow-init:
+    <<: *local
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    pull_policy: build
+  airflow-apiserver: *local
+  airflow-scheduler: *local
+  airflow-dag-processor: *local
+  airflow-triggerer: *local

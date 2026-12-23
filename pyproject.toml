@@ -1,0 +1,17 @@
+[project]
+name = "cdebite-pipeline"
+version = "0.1.0"
+description = "CDEBite data platform: extraction, loading and orchestration"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["extract", "airflow/dags", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["extract"]
+testpaths = ["tests"]

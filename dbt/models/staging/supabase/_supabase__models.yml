@@ -1,0 +1,692 @@
+# Generated from data_dictionary/spec.py — edit the spec, then rerun generate.py
+version: 2
+models:
+  - name: stg_supabase__users
+    description: One row per customer, latest version. Phones parsed; PII nulled for deleted accounts (right to erasure).
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: true
+        source_table: supabase.users
+    data_tests:
+      - &id003
+        dbt_utils.expression_is_true:
+          arguments:
+            expression: length(phone_digits) = 10
+          config:
+            where: phone_digits is not null
+    columns:
+      - name: user_id
+        data_type: string
+        description: Customer ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: full_name
+        data_type: string
+        description: Full name; NULL when account_status = deleted.
+        config:
+          meta:
+            pii: high
+      - name: email
+        data_type: string
+        description: Lower-cased, trimmed email; NULL when deleted.
+        config:
+          meta:
+            pii: high
+      - name: phone_digits
+        data_type: string
+        description: '10-digit national number: apostrophe, punctuation, extension and +1/001 prefix removed; NULL when deleted.'
+        config:
+          meta:
+            pii: high
+      - name: phone_extension
+        data_type: string
+        description: Extension after 'x', if any.
+        config:
+          meta:
+            pii: high
+      - name: city
+        data_type: string
+        description: Home city.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: &id002
+                  - Lisbon
+                  - Porto
+                  - Braga
+                  - Coimbra
+      - name: account_status
+        data_type: string
+        description: active / suspended / deleted (current state).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - active
+                  - suspended
+                  - deleted
+      - name: is_deleted
+        data_type: boolean
+        description: account_status = deleted.
+        config:
+          meta:
+            pii: none
+        data_tests: &id001
+          - not_null
+      - name: signup_at
+        data_type: timestamp
+        description: Account creation (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: updated_at
+        data_type: timestamp
+        description: Last change (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+  - name: stg_supabase__restaurants
+    description: One row per restaurant, latest version.
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: true
+        source_table: supabase.restaurants
+    columns:
+      - name: restaurant_id
+        data_type: string
+        description: Restaurant ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: restaurant_name
+        data_type: string
+        description: Trading name.
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: cuisine_type
+        data_type: string
+        description: Cuisine.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Pizza
+                  - Sushi
+                  - Burger
+                  - Thai
+                  - Bowl & Salad
+                  - Indian
+                  - Tacos
+      - name: city
+        data_type: string
+        description: City.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: *id002
+      - name: street_address
+        data_type: string
+        description: Street address.
+        config:
+          meta:
+            pii: low
+      - name: latitude
+        data_type: float64
+        description: Latitude.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 36.9
+                max_value: 42.2
+      - name: longitude
+        data_type: float64
+        description: Longitude.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -9.6
+                max_value: -6.1
+      - name: avg_prep_time_mins
+        data_type: int64
+        description: Stated average prep time (minutes).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 120
+      - name: is_active
+        data_type: boolean
+        description: Current active flag.
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: created_at
+        data_type: timestamp
+        description: Onboarded (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: updated_at
+        data_type: timestamp
+        description: Last change (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+  - name: stg_supabase__couriers
+    description: One row per courier.
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: true
+        source_table: supabase.couriers
+    data_tests:
+      - *id003
+    columns:
+      - name: courier_id
+        data_type: string
+        description: Courier ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: full_name
+        data_type: string
+        description: Full name.
+        config:
+          meta:
+            pii: high
+        data_tests: *id001
+      - name: phone_digits
+        data_type: string
+        description: 10-digit national number (same cleaning as users).
+        config:
+          meta:
+            pii: high
+      - name: phone_extension
+        data_type: string
+        description: Extension, if any.
+        config:
+          meta:
+            pii: high
+      - name: city
+        data_type: string
+        description: Operating city.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: *id002
+      - name: vehicle_type
+        data_type: string
+        description: Vehicle.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - bicycle
+                  - scooter
+                  - motorcycle
+      - name: created_at
+        data_type: timestamp
+        description: Onboarded (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+  - name: stg_supabase__orders
+    description: One row per order, latest version, with promo normalised and a simplified outcome.
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: true
+        source_table: supabase.orders
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: round(subtotal_amount + delivery_fee - discount_amount, 2) = round(total_amount, 2)
+    columns:
+      - name: order_id
+        data_type: string
+        description: Order ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        data_type: string
+        description: Customer.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__users')
+                field: user_id
+      - name: restaurant_id
+        data_type: string
+        description: Restaurant.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__restaurants')
+                field: restaurant_id
+      - name: courier_id
+        data_type: string
+        description: Courier; NULL while placed.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__couriers')
+                field: courier_id
+      - name: promo_code
+        data_type: string
+        description: UPPER(TRIM()) promo code; NULL if none.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - WELCOME15
+                  - SAVE20
+                  - LUNCH10
+                  - VIP25
+                  - WEEKEND5
+      - name: order_status
+        data_type: string
+        description: Raw status.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - placed
+                  - preparing
+                  - picked_up
+                  - delivered
+                  - cancelled
+      - name: order_outcome
+        data_type: string
+        description: delivered / cancelled / incomplete (placed, preparing or picked_up at extraction).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - delivered
+                  - cancelled
+                  - incomplete
+      - name: subtotal_amount
+        data_type: numeric
+        description: Items subtotal (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: delivery_fee
+        data_type: numeric
+        description: Delivery fee (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount
+        data_type: numeric
+        description: Discount (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: total_amount
+        data_type: numeric
+        description: Charged total (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: delivery_latitude
+        data_type: float64
+        description: Delivery point latitude.
+        config:
+          meta:
+            pii: high
+      - name: delivery_longitude
+        data_type: float64
+        description: Delivery point longitude.
+        config:
+          meta:
+            pii: high
+      - name: placed_at
+        data_type: timestamp
+        description: Placed (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: preparing_at
+        data_type: timestamp
+        description: Accepted by restaurant (UTC).
+        config:
+          meta:
+            pii: none
+      - name: picked_up_at
+        data_type: timestamp
+        description: Picked up (UTC).
+        config:
+          meta:
+            pii: none
+      - name: delivered_at
+        data_type: timestamp
+        description: Delivered (UTC).
+        config:
+          meta:
+            pii: none
+      - name: cancelled_at
+        data_type: timestamp
+        description: Cancelled (UTC).
+        config:
+          meta:
+            pii: none
+      - name: order_date
+        data_type: date
+        description: DATE(placed_at) in UTC; partition key downstream.
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: updated_at
+        data_type: timestamp
+        description: Last change (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+  - name: stg_supabase__order_items
+    description: One row per order line.
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: false
+        source_table: supabase.order_items
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: round(quantity * unit_price, 2) = round(line_total, 2)
+    columns:
+      - name: order_item_id
+        data_type: string
+        description: Line ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_type: string
+        description: Order.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+      - name: item_name
+        data_type: string
+        description: Menu item.
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: item_category
+        data_type: string
+        description: Category (unreliable, do not analyse).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - Main
+                  - Side
+                  - Dessert
+                  - Drink
+      - name: quantity
+        data_type: int64
+        description: Units.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: unit_price
+        data_type: numeric
+        description: Unit price (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: line_total
+        data_type: numeric
+        description: quantity x unit_price (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: created_at
+        data_type: timestamp
+        description: Created (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+  - name: stg_supabase__payments
+    description: One row per payment attempt.
+    config:
+      meta:
+        owner: Engineering (platform DB)
+        contains_pii: true
+        source_table: supabase.payments
+    columns:
+      - name: payment_id
+        data_type: string
+        description: Attempt ID (PK).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        data_type: string
+        description: Order.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_supabase__orders')
+                field: order_id
+      - name: payment_method
+        data_type: string
+        description: Method.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - card
+                  - wallet
+                  - bank_transfer
+                  - cash_on_delivery
+      - name: payment_status
+        data_type: string
+        description: Outcome of this attempt.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - succeeded
+                  - failed
+      - name: amount
+        data_type: numeric
+        description: Amount (EUR).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: currency
+        data_type: string
+        description: Currency.
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - EUR
+      - name: provider_txn_ref
+        data_type: string
+        description: Provider reference.
+        config:
+          meta:
+            pii: low
+        data_tests:
+          - unique
+      - name: attempt_number
+        data_type: int64
+        description: Attempt sequence (1, 2).
+        config:
+          meta:
+            pii: none
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: created_at
+        data_type: timestamp
+        description: Attempted (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001
+      - name: updated_at
+        data_type: timestamp
+        description: Last change (UTC).
+        config:
+          meta:
+            pii: none
+        data_tests: *id001

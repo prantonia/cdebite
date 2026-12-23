@@ -1,0 +1,268 @@
+# Generated from data_dictionary/spec.py — edit the spec, then rerun generate.py
+version: 2
+sources:
+  - name: s3
+    schema: raw
+    description: Hive-partitioned Parquet in s3://cde-capstone-project/cdebite/ (year=/month=/day=), mirrored to the GCS lake
+      and loaded one partition per Airflow run.
+    config:
+      loaded_at_field: _loaded_at
+      meta:
+        owner: Engineering (app & courier telemetry)
+      freshness:
+        warn_after:
+          count: 24
+          period: hour
+    tables:
+      - name: app_events
+        identifier: s3__app_events
+        description: Mobile/web clickstream events.
+        config:
+          meta:
+            owner: Engineering (app & courier telemetry)
+            contains_pii: false
+            known_issues: event_properties is a JSON string; every session converts, so the funnel is flat.
+        columns:
+          - name: event_id
+            data_type: string
+            description: Primary key.
+            config:
+              meta:
+                pii: none
+          - name: session_id
+            data_type: string
+            description: App session.
+            config:
+              meta:
+                pii: none
+          - name: user_id
+            data_type: string
+            description: FK to users.
+            config:
+              meta:
+                pii: none
+          - name: order_id
+            data_type: string
+            description: Set only on order_placed events.
+            config:
+              meta:
+                pii: none
+          - name: restaurant_id
+            data_type: string
+            description: Null on app_opened.
+            config:
+              meta:
+                pii: none
+          - name: event_name
+            data_type: string
+            description: app_opened / restaurant_viewed / item_added / checkout_started / order_placed.
+            config:
+              meta:
+                pii: none
+          - name: event_timestamp
+            data_type: timestamp (UTC)
+            description: When the event happened.
+            config:
+              meta:
+                pii: none
+          - name: ingested_at
+            data_type: timestamp (UTC)
+            description: When the platform received it (1-30 s later).
+            config:
+              meta:
+                pii: none
+          - name: promo_code
+            data_type: string
+            description: Promo in use; mixed case.
+            config:
+              meta:
+                pii: none
+          - name: device_platform
+            data_type: string
+            description: android / ios / web.
+            config:
+              meta:
+                pii: none
+          - name: app_version
+            data_type: string
+            description: Changes within 98.6% of sessions; unreliable.
+            config:
+              meta:
+                pii: none
+          - name: city
+            data_type: string
+            description: City.
+            config:
+              meta:
+                pii: none
+          - name: event_properties
+            data_type: string (JSON)
+            description: Always {cart_value, item_count}.
+            config:
+              meta:
+                pii: none
+          - name: year
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: month
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: day
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: _source_date
+            data_type: string
+            description: Partition day (YYYY-MM-DD); reloading a day replaces these rows.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
+      - name: driver_gps_pings
+        identifier: s3__driver_gps_pings
+        description: Courier GPS telemetry during deliveries.
+        config:
+          meta:
+            owner: Engineering (app & courier telemetry)
+            contains_pii: true
+            known_issues: Retry duplicates; battery data is noise.
+        columns:
+          - name: ping_id
+            data_type: string
+            description: Primary key in theory; 832 retry duplicates.
+            config:
+              meta:
+                pii: none
+          - name: courier_id
+            data_type: string
+            description: FK to couriers.
+            config:
+              meta:
+                pii: none
+          - name: order_id
+            data_type: string
+            description: FK to orders.
+            config:
+              meta:
+                pii: none
+          - name: ping_timestamp
+            data_type: timestamp (UTC)
+            description: Device time of the ping.
+            config:
+              meta:
+                pii: none
+          - name: received_at
+            data_type: timestamp (UTC)
+            description: Server receive time (1-12 s later).
+            config:
+              meta:
+                pii: none
+          - name: latitude
+            data_type: double
+            description: Courier latitude.
+            config:
+              meta:
+                pii: high
+          - name: longitude
+            data_type: double
+            description: Courier longitude.
+            config:
+              meta:
+                pii: high
+          - name: speed_kmh
+            data_type: double
+            description: Speed.
+            config:
+              meta:
+                pii: none
+          - name: heading_deg
+            data_type: double
+            description: Heading 0-360.
+            config:
+              meta:
+                pii: none
+          - name: accuracy_m
+            data_type: double
+            description: GPS accuracy in metres.
+            config:
+              meta:
+                pii: none
+          - name: courier_status
+            data_type: string
+            description: delivering / delivered.
+            config:
+              meta:
+                pii: none
+          - name: battery_pct
+            data_type: int
+            description: Device battery; random noise.
+            config:
+              meta:
+                pii: none
+          - name: year
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: month
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: day
+            data_type: int (path)
+            description: Partition key from the folder path.
+            config:
+              meta:
+                pii: none
+          - name: _source_date
+            data_type: string
+            description: Partition day (YYYY-MM-DD); reloading a day replaces these rows.
+            config:
+              meta:
+                pii: none
+          - name: _loaded_at
+            data_type: timestamp
+            description: When the pipeline landed this row in the lake (UTC). Used for source freshness.
+            config:
+              meta:
+                pii: none
+          - name: _batch_id
+            data_type: string
+            description: Airflow run that loaded the row; joins to ops.ingestion_audit.run_id.
+            config:
+              meta:
+                pii: none
+          - name: _source_file
+            data_type: string
+            description: GCS object the row was loaded from.
+            config:
+              meta:
+                pii: none
